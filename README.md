@@ -1,6 +1,8 @@
-# SESLEN 0.4.2 TEST
+# SESLEN 0.4.3 TEST
 
-Yeni logo, Android TV güncelleme kontrolü ve iOS 0.4.2 test paketi. Yayın ancak Android/sunucu ve iOS CI başarılı olursa oluşur. [0.4.2 yayın sayfası](https://github.com/M93hasan/seslen/releases/tag/v0.4.2-test) başarılı yayın sonrasında erişilebilir olacaktır. Kalıcı imza ve canlı güncelleme kanalı etkin değildir. Sunucu değişmez.
+Kullanıcının gönderdiği mavi TV ve ses dalgası logosu; Android TV simgesi, yatay afiş ve iPhone uygulama simgesi aynı tasarımdan üretilir. APK/IPA paketleri başarılı CI sonrasında [0.4.3 yayın sayfasında](https://github.com/M93hasan/seslen/releases/tag/v0.4.3-test) bulunacaktır. Canlı sunucuya dağıtım yapılmaz; kalıcı APK imzası ve otomatik güncelleme kanalı henüz etkin değildir.
+
+Yerel derleme öncesi `rsvg-convert` (librsvg) kurup `bash scripts/prepare-branding.sh android` veya `bash ios/prepare-assets.sh` çalıştırın.
 
 # SESLEN — iPhone'dan Android TV'ye sesli ve yazılı mesaj
 

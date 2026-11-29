@@ -121,7 +121,7 @@ struct ContentView: View {
                             colors: [.indigo.opacity(0.30), .cyan.opacity(0.18), .blue.opacity(0.06)],
                             startPoint: .topLeading, endPoint: .bottomTrailing
                         ))
-                    if let file = Bundle.main.url(forResource: "SeslenLogo", withExtension: "webp"),
+                    if let file = Bundle.main.url(forResource: "SeslenLogo", withExtension: "png"),
                        let bytes = try? Data(contentsOf: file),
                        let logo = UIImage(data: bytes) {
                         Image(uiImage: logo)
