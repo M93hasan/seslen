@@ -1,6 +1,6 @@
 # SESLEN 0.4.2 TEST
 
-Yeni logo, Android TV güncelleme kontrolü ve iOS 0.4.2 test paketi. Yayın ancak Android/sunucu ve iOS CI başarılı olursa oluşur. Kalıcı imza ve canlı güncelleme kanalı etkin değildir. Sunucu değişmez.
+Yeni logo, Android TV güncelleme kontrolü ve iOS 0.4.2 test paketi. Yayın ancak Android/sunucu ve iOS CI başarılı olursa oluşur. [0.4.2 yayın sayfası](https://github.com/M93hasan/seslen/releases/tag/v0.4.2-test) başarılı yayın sonrasında erişilebilir olacaktır. Kalıcı imza ve canlı güncelleme kanalı etkin değildir. Sunucu değişmez.
 
 # SESLEN — iPhone'dan Android TV'ye sesli ve yazılı mesaj
 
