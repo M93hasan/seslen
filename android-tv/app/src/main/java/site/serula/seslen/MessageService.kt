@@ -70,18 +70,39 @@ class MessageService:Service(),TextToSpeech.OnInitListener {
  private fun next(){if(stopped)return;if(current!=null||view!=null)return;val a=read("inbox");if(a.length()==0)return
  if(!Settings.canDrawOverlays(this)){p.edit().putString("receiverStatus","Mesaj bekliyor · Ekranda gösterme izni gerekli").apply();return}
  lifetime=DisplayLifetime();current=a.getJSONObject(0);cycle=RepeatCycle(p.getInt("repeat",3).coerceIn(1,10));generation++
- val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(35,25,35,25);background=android.graphics.drawable.GradientDrawable().apply{setColor(Color.rgb(21,37,58));cornerRadius=28f};isFocusableInTouchMode=true}
+ val density=resources.displayMetrics.density
+ fun dp(n:Int)=(n*density).toInt()
+ fun rounded(color:Int,radius:Int,stroke:Int=0)=android.graphics.drawable.GradientDrawable().apply{setColor(color);cornerRadius=dp(radius).toFloat();if(stroke!=0)setStroke(dp(1),stroke)}
+ val voice=current!!.optString("audio").isNotEmpty()
+ val primary=Color.rgb(242,247,255)
+ val secondary=Color.rgb(166,191,222)
+ val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(28),dp(22),dp(28),dp(18));background=rounded(Color.rgb(22,36,58),22,Color.rgb(56,87,125));isFocusableInTouchMode=true}
  val header=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
- val logoSize=(52*resources.displayMetrics.density).toInt()
- header.addView(ImageView(this).apply{setImageResource(R.drawable.seslen_logo);contentDescription="Seslen logosu"},LinearLayout.LayoutParams(logoSize,logoSize).apply{rightMargin=16})
- header.addView(TextView(this).apply{text="SESLEN · SANA BİR MESAJ VAR";textSize=20f;setTextColor(Color.rgb(125,190,255))})
+ header.addView(ImageView(this).apply{setImageResource(R.drawable.seslen_logo);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription="Seslen logosu"},LinearLayout.LayoutParams(dp(56),dp(56)).apply{rightMargin=dp(14)})
+ val titles=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+ titles.addView(TextView(this).apply{text="Seslen";textSize=23f;setTypeface(null,android.graphics.Typeface.BOLD);setTextColor(primary)})
+ titles.addView(TextView(this).apply{text="Sana yeni bir mesaj var";textSize=15f;setTextColor(secondary)})
+ header.addView(titles,LinearLayout.LayoutParams(0,-2,1f))
+ header.addView(TextView(this).apply{text=if(voice)"Sesli mesaj" else "Yazılı mesaj";textSize=14f;setTextColor(Color.rgb(184,217,255));setPadding(dp(12),dp(7),dp(12),dp(7));background=rounded(Color.rgb(35,63,97),16)})
  box.addView(header)
- val scroll=ScrollView(this);scroll.addView(TextView(this).apply{text=current!!.optString("text","Sesli mesaj");textSize=p.getInt("size",42).toFloat();setTextColor(Color.WHITE);setPadding(10,20,10,20)})
+ val scroll=ScrollView(this).apply{isFillViewport=true;isFocusable=true;clipToPadding=false}
+ val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER;setPadding(dp(6),dp(14),dp(6),dp(14))}
+ if(voice)content.addView(TextView(this).apply{text="▂ ▅ ▇ ▃ ▆ ▂";textSize=27f;gravity=Gravity.CENTER;setTextColor(Color.rgb(125,190,255))})
+ content.addView(TextView(this).apply{text=current!!.optString("text").ifBlank{if(voice)"Sesli mesaj gönderildi" else "Yeni mesaj"};textSize=p.getInt("size",42).coerceIn(24,80).toFloat();setTextColor(primary);gravity=Gravity.CENTER;setLineSpacing(dp(5).toFloat(),1.05f);setTypeface(null,android.graphics.Typeface.NORMAL)})
+ scroll.addView(content,ScrollView.LayoutParams(-1,-2))
  box.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
- val ok=Button(this).apply{text="OK · Mesajı gördüm";setOnClickListener{finish("seen")}};box.addView(ok)
+ box.addView(View(this).apply{setBackgroundColor(Color.rgb(49,68,94))},LinearLayout.LayoutParams(-1,dp(1)))
+ val ok=Button(this).apply{text="OK  ·  Görüldü olarak işaretle";isAllCaps=false;textSize=17f;setTextColor(Color.WHITE);minHeight=dp(48);backgroundTintList=android.content.res.ColorStateList.valueOf(Color.rgb(52,123,205));setOnClickListener{finish("seen")}}
+ box.addView(ok,LinearLayout.LayoutParams(-2,-2).apply{gravity=Gravity.CENTER_HORIZONTAL;topMargin=dp(10)})
+ val progress=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{max=1000;progress=1000;progressTintList=android.content.res.ColorStateList.valueOf(Color.rgb(85,157,255));progressBackgroundTintList=android.content.res.ColorStateList.valueOf(Color.rgb(45,67,95))}
+ box.addView(progress,LinearLayout.LayoutParams(-1,dp(4)).apply{topMargin=dp(8)})
  box.setOnKeyListener{_,key,event->if((key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER)&&event.action==KeyEvent.ACTION_UP){finish("seen");true}else false}
  val full=p.getBoolean("full",false);val width=if(full)-1 else (resources.displayMetrics.widthPixels*0.85).toInt();val height=if(full)-1 else (resources.displayMetrics.heightPixels*0.80).toInt()
- try{wm.addView(box,WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=Gravity.CENTER});view=box;ok.requestFocus()}catch(e:Exception){p.edit().putString("receiverStatus","Mesaj görüntülenemedi · Ekran iznini kontrol et").apply();current=null;return}
+ try{wm.addView(box,WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_DIM_BEHIND,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=Gravity.CENTER;dimAmount=.45f});view=box;ok.requestFocus();box.alpha=0f;box.scaleX=.98f;box.scaleY=.98f;box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start()}catch(e:Exception){p.edit().putString("receiverStatus","Mesaj görüntülenemedi · Ekran iznini kontrol et").apply();current=null;return}
+ val progressGeneration=generation
+ val started=SystemClock.elapsedRealtime()
+ val duration=p.getInt("duration",60).coerceAtLeast(1)*1000L
+ h.post(object:Runnable{override fun run(){if(progressGeneration!=generation||view!==box)return;val remaining=(duration-(SystemClock.elapsedRealtime()-started)).coerceAtLeast(0L);progress.progress=(1000L*remaining/duration).toInt();if(remaining>0)h.postDelayed(this,250)}})
  val mid=current!!.getString("id");if(!mid.startsWith("test-"))io.execute{try{Api.call(p.getString("base","")!!,"/api/events",Vault(this).token(),JSONObject().put("id",mid).put("status","delivered"))}catch(e:Exception){}}
  val focusGeneration=generation
  focus=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).setOnAudioFocusChangeListener{change->if(change==AudioManager.AUDIOFOCUS_LOSS||change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)h.post{if(focusGeneration==generation)fail()}}.build()

@@ -69,3 +69,6 @@ footer { padding: 1rem 0 }.tip>span,.empty>span { display:none }
 }
 @media(display-mode:standalone) { .install,.install-link {display:none} }
 @media(prefers-reduced-transparency:reduce) { .install-link {background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none} }
+
+.tv-presence[data-state=offline] { color: var(--bad); font-weight: 600; }
+.tv-presence[data-state=active] { font-weight: 600; }

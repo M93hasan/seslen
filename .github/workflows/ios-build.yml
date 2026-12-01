@@ -1,7 +1,7 @@
 name: Seslen native iOS simulator build
 on:
   push:
-    branches: ['release/0.4.6-test']
+    branches: ['release/0.4.7-test']
   pull_request:
     paths:
       - 'ios/**'
@@ -46,14 +46,14 @@ jobs:
         run: |
           mkdir -p ios/dist/Payload
           cp -R ios/DerivedData-Device/Build/Products/Debug-iphoneos/Seslen.app ios/dist/Payload/Seslen.app
-          (cd ios/dist && zip -q -r Seslen-0.4.6-TEST-unsigned.ipa Payload)
+          (cd ios/dist && zip -q -r Seslen-0.4.7-TEST-unsigned.ipa Payload)
       - name: Verify new logo inside IPA
-        run: python3 scripts/verify-branding.py ios/dist/Seslen-0.4.6-TEST-unsigned.ipa ios
+        run: python3 scripts/verify-branding.py ios/dist/Seslen-0.4.7-TEST-unsigned.ipa ios
       - name: Upload unsigned iPhone IPA (not directly installable)
         uses: actions/upload-artifact@v4
         with:
           name: seslen-ios-device-unsigned-ipa
-          path: ios/dist/Seslen-0.4.6-TEST-unsigned.ipa
+          path: ios/dist/Seslen-0.4.7-TEST-unsigned.ipa
           retention-days: 7
       - name: Upload unsigned simulator build
         uses: actions/upload-artifact@v4
@@ -63,7 +63,7 @@ jobs:
           retention-days: 7
 
   publish-test:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/0.4.6-test'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release/0.4.7-test'
     needs: [ios]
     runs-on: ubuntu-latest
     permissions:
@@ -82,16 +82,16 @@ jobs:
           set -euo pipefail
           run=""
           for i in $(seq 1 90); do
-            run=$(gh run list --workflow build.yml --branch release/0.4.6-test --commit "$GITHUB_SHA" --event push --json databaseId --jq '.[0].databaseId // empty')
+            run=$(gh run list --workflow build.yml --branch release/0.4.7-test --commit "$GITHUB_SHA" --event push --json databaseId --jq '.[0].databaseId // empty')
             if [ -n "$run" ]; then break; fi
             sleep 10
           done
           test -n "$run"
           gh run watch "$run" --exit-status
-          gh run download "$run" -n seslen-0.4.6-test-apk -D apk
+          gh run download "$run" -n seslen-0.4.7-test-apk -D apk
           test -s apk/app-debug.apk
-          test -s ipa/Seslen-0.4.6-TEST-unsigned.ipa
-          cp apk/app-debug.apk Seslen-0.4.6-TEST.apk
-          cp ipa/Seslen-0.4.6-TEST-unsigned.ipa .
-          sha256sum Seslen-0.4.6-TEST.apk Seslen-0.4.6-TEST-unsigned.ipa > SHA256SUMS.txt
-          gh release create v0.4.6-test Seslen-0.4.6-TEST.apk Seslen-0.4.6-TEST-unsigned.ipa SHA256SUMS.txt --target "$GITHUB_SHA" --title 'Seslen 0.4.6 TEST' --prerelease --notes 'Android TV debug APK ve iPhone imzasız IPA; kullanıcı onaylı mavi TV/ses dalgası logosu, yatay TV afişi, güncelleme kontrolü. QR sonrası doğru TV seçimi ve çevrimiçi TV göstergesi eklendi. Canlı güncelleme kanalı ve kalıcı APK imzası etkin değildir. Gerçek cihaz doğrulaması gerekir. Sunucu dağıtımı yapılmaz.'
+          test -s ipa/Seslen-0.4.7-TEST-unsigned.ipa
+          cp apk/app-debug.apk Seslen-0.4.7-TEST.apk
+          cp ipa/Seslen-0.4.7-TEST-unsigned.ipa .
+          sha256sum Seslen-0.4.7-TEST.apk Seslen-0.4.7-TEST-unsigned.ipa > SHA256SUMS.txt
+          gh release create v0.4.7-test Seslen-0.4.7-TEST.apk Seslen-0.4.7-TEST-unsigned.ipa SHA256SUMS.txt --target "$GITHUB_SHA" --title 'Seslen 0.4.7 TEST' --prerelease --notes 'Android TV debug APK ve iPhone imzasız IPA; kullanıcı onaylı mavi TV/ses dalgası logosu, yatay TV afişi, güncelleme kontrolü. Yeni TV bildirim kartı, çevrimdışı göstergesi ve TV logo ölçüleri. Canlı güncelleme kanalı ve kalıcı APK imzası etkin değildir. Gerçek cihaz doğrulaması gerekir. Sunucu dağıtımı yapılmaz.'

@@ -6,6 +6,7 @@ final class SeslenStore: ObservableObject {
     @Published private(set) var token: String? = SeslenKeychain.read()
     @Published private(set) var accountEmail = ""
     @Published private(set) var devices: [TVDevice] = []
+    @Published private(set) var presenceFresh = false
     @Published private(set) var messages: [TVMessage] = []
     @Published var selectedDeviceID = ""
     @Published var draft = ""
@@ -56,6 +57,7 @@ final class SeslenStore: ObservableObject {
                 accountReply, devicesReply, messagesReply
             )
             accountEmail = account.email
+            presenceFresh = true
             devices = resultDevices.devices.sorted { ($0.lastSeen ?? 0) > ($1.lastSeen ?? 0) }
             messages = resultMessages.messages
             if !devices.contains(where: { $0.id == selectedDeviceID }) {
@@ -70,6 +72,7 @@ final class SeslenStore: ObservableObject {
             clearSession()
             errorMessage = SeslenError.unauthorized.localizedDescription
         } catch {
+            presenceFresh = false
             errorMessage = error.localizedDescription
         }
     }
@@ -81,11 +84,15 @@ final class SeslenStore: ObservableObject {
             messages = result.messages
             if let latest: DevicesReply = try? await api.get("/api/devices", token: token) {
                 devices = latest.devices.sorted { ($0.lastSeen ?? 0) > ($1.lastSeen ?? 0) }
-            }
+                presenceFresh = true
+                if devices.count == 1 { selectedDeviceID = devices[0].id }
+                else if !devices.contains(where: { $0.id == selectedDeviceID }) { selectedDeviceID = "" }
+            } else { presenceFresh = false }
         } catch SeslenError.unauthorized {
             clearSession()
             notice = "Oturumun sona erdi. Tekrar giriş yap."
         } catch {
+            presenceFresh = false
             // Intermittent connectivity should not block editing a draft.
         }
     }
@@ -197,6 +204,7 @@ final class SeslenStore: ObservableObject {
         token = nil
         accountEmail = ""
         devices = []
+        presenceFresh = false
         messages = []
         selectedDeviceID = ""
         draft = ""

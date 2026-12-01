@@ -188,9 +188,16 @@ struct ContentView: View {
                             }
                             .pickerStyle(.menu)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            if let selected = store.devices.first(where: { $0.id == store.selectedDeviceID }), !selected.isActive {
-                                Text("Bu TV'nin bağlantısı doğrulanamadı. Doğru TV'yi seç veya yeniden eşleştir.")
-                                    .font(.footnote).foregroundStyle(.orange)
+                            if let selected = store.devices.first(where: { $0.id == store.selectedDeviceID }) {
+                                HStack(spacing: 8) {
+                                    Circle().fill(store.presenceFresh && selected.isActive ? Color.green : (store.presenceFresh && selected.lastSeen != nil ? Color.red : Color.gray)).frame(width: 10, height: 10)
+                                    Text(!store.presenceFresh ? "Bağlantı durumu bilinmiyor" : selected.isActive ? "Çevrimiçi · Mesaj alıcı bağlı" : selected.lastSeen == nil ? "Henüz bağlantı görülmedi" : "Çevrimdışı · Mesaj beklemede kalabilir")
+                                        .font(.subheadline.weight(.medium))
+                                }
+                                if let last = selected.lastSeen {
+                                    Text("Son bağlantı: " + Date(timeIntervalSince1970: TimeInterval(last)).formatted(date: .abbreviated, time: .shortened))
+                                        .font(.caption).foregroundStyle(SeslenPalette.muted)
+                                }
                             }
 
                             Button {

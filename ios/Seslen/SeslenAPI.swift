@@ -12,7 +12,7 @@ struct TVDevice: Identifiable, Decodable, Hashable {
     let lastSeen: Int64?
     let presence: String?
     var isActive: Bool { presence == "active" }
-    var displayName: String { name + (isActive ? " · Çevrimiçi" : " · Bağlantı bilinmiyor") }
+    var displayName: String { name + (isActive ? " · Çevrimiçi" : (lastSeen == nil ? " · Durum bilinmiyor" : " · Çevrimdışı")) }
 }
 
 struct DevicesReply: Decodable {
