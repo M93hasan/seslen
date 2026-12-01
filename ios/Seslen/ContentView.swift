@@ -181,12 +181,17 @@ struct ContentView: View {
                             ) { showPairing = true }
                         } else {
                             Picker("Mesajın gideceği TV", selection: $store.selectedDeviceID) {
+                                Text("TV seç").tag("")
                                 ForEach(store.devices) { device in
-                                    Text(device.name).tag(device.id)
+                                    Text(device.displayName).tag(device.id)
                                 }
                             }
                             .pickerStyle(.menu)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            if let selected = store.devices.first(where: { $0.id == store.selectedDeviceID }), !selected.isActive {
+                                Text("Bu TV'nin bağlantısı doğrulanamadı. Doğru TV'yi seç veya yeniden eşleştir.")
+                                    .font(.footnote).foregroundStyle(.orange)
+                            }
 
                             Button {
                                 showPairing = true

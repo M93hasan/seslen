@@ -56,11 +56,12 @@ final class SeslenStore: ObservableObject {
                 accountReply, devicesReply, messagesReply
             )
             accountEmail = account.email
-            devices = resultDevices.devices
+            devices = resultDevices.devices.sorted { ($0.lastSeen ?? 0) > ($1.lastSeen ?? 0) }
             messages = resultMessages.messages
             if !devices.contains(where: { $0.id == selectedDeviceID }) {
                 let lastUsed = UserDefaults.standard.string(forKey: "seslen.lastUsedTV")
-                selectedDeviceID = devices.first(where: { $0.id == lastUsed })?.id ?? devices.first?.id ?? ""
+                let active = devices.filter { $0.isActive }
+                selectedDeviceID = active.first(where: { $0.id == lastUsed })?.id ?? (active.count == 1 ? active.first?.id : nil) ?? (devices.count == 1 ? devices.first?.id : nil) ?? ""
             }
             notice = devices.isEmpty
                 ? "TV'de Seslen'i açıp QR kodunu okut."
@@ -78,6 +79,9 @@ final class SeslenStore: ObservableObject {
         do {
             let result: MessagesReply = try await api.get("/api/messages", token: token)
             messages = result.messages
+            if let latest: DevicesReply = try? await api.get("/api/devices", token: token) {
+                devices = latest.devices.sorted { ($0.lastSeen ?? 0) > ($1.lastSeen ?? 0) }
+            }
         } catch SeslenError.unauthorized {
             clearSession()
             notice = "Oturumun sona erdi. Tekrar giriş yap."
@@ -144,11 +148,13 @@ final class SeslenStore: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         do {
-            let _: PairReply = try await api.post(
+            let paired: PairReply = try await api.post(
                 "/api/pair/confirm", payload: PairPayload(
                     code: normalized, name: name.isEmpty ? "Salon TV" : name
                 ), token: token
             )
+            selectedDeviceID = paired.id
+            UserDefaults.standard.set(paired.id, forKey: "seslen.lastUsedTV")
             await reload()
             notice = "Televizyon Google hesabına bağlandı."
             return true

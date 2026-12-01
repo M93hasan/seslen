@@ -9,6 +9,10 @@ struct AccountReply: Decodable {
 struct TVDevice: Identifiable, Decodable, Hashable {
     let id: String
     let name: String
+    let lastSeen: Int64?
+    let presence: String?
+    var isActive: Bool { presence == "active" }
+    var displayName: String { name + (isActive ? " · Çevrimiçi" : " · Bağlantı bilinmiyor") }
 }
 
 struct DevicesReply: Decodable {
