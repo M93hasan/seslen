@@ -491,12 +491,22 @@ struct PairingSheet: View {
 }
 
 struct SettingsSheet: View {
+    @State private var removeTarget: TVDevice?
     @EnvironmentObject private var store: SeslenStore
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Form {
+                Section("Bağlı televizyonlar") {
+                    ForEach(store.devices) { device in
+                        HStack {
+                            Text(device.displayName)
+                            Spacer()
+                            Button(role: .destructive) { removeTarget = device } label: { Image(systemName: "trash") }.buttonStyle(.borderless).accessibilityLabel("TV bağlantısını kaldır")
+                        }
+                    }
+                }
                 Section("Google hesabın") {
                     Text(store.accountEmail)
                     Text("Oturum iPhone Keychain'de güvenle saklanır.")
@@ -519,6 +529,10 @@ struct SettingsSheet: View {
                     }
                 }
             }
+            .confirmationDialog("TV bağlantısı kaldırılsın mı?", isPresented: Binding(get: { removeTarget != nil }, set: { if !$0 { removeTarget = nil } }), presenting: removeTarget) { device in
+                Button("Bağlantıyı kaldır", role: .destructive) { Task { await store.removeTV(id: device.id) } }
+                Button("Vazgeç", role: .cancel) { removeTarget = nil }
+            } message: { device in Text(device.displayName) }
             .navigationTitle("Hesap ve ayarlar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

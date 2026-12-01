@@ -34,7 +34,7 @@ class MessageService:Service(),TextToSpeech.OnInitListener {
  override fun onCreate(){super.onCreate()
  val nm=getSystemService(NotificationManager::class.java);nm.createNotificationChannel(NotificationChannel("receiver","Seslen alıcısı",NotificationManager.IMPORTANCE_LOW))
  val pi=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
- startForeground(1,Notification.Builder(this,"receiver").setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle("Seslen mesaj bekliyor").setContentText("Alıcı etkin • ayarlar için açın").setContentIntent(pi).build())
+ startForeground(1,Notification.Builder(this,"receiver").setSmallIcon(R.drawable.seslen_logo).setContentTitle("Seslen mesaj bekliyor").setContentText("Alıcı etkin • ayarlar için açın").setContentIntent(pi).build())
  tts=TextToSpeech(this,this);h.post(poll);h.postDelayed(checkForUpdates,60000L)
  }
  override fun onInit(status:Int){ready=status==TextToSpeech.SUCCESS&&tts.setLanguage(Locale.forLanguageTag("tr-TR"))>=0
@@ -62,21 +62,26 @@ class MessageService:Service(),TextToSpeech.OnInitListener {
  val out= synchronized(this@MessageService){read("outbox")}
  for(j in 0 until out.length()){val event=out.getJSONObject(j);Api.call(base,"/api/events",token,event);synchronized(this@MessageService){val a=read("outbox");val b=JSONArray();for(k in 0 until a.length())if(a.getJSONObject(k).getString("id")!=event.getString("id"))b.put(a.getJSONObject(k));write("outbox",b)}}
  val a=Api.call(base,"/api/inbox",token).getJSONArray("messages")
+ p.edit().putString("receiverStatus",if(Settings.canDrawOverlays(this@MessageService))"Alıcı çevrimiçi · ${a.length()} bekleyen mesaj" else "Alıcı çevrimiçi · Ekranda gösterme izni gerekli").apply()
  h.post{for(j in 0 until a.length())enqueue(a.getJSONObject(j));next()}
- }catch(e:Exception){/* Poll retry; retain durable inbox and outbox. */}finally{polling.set(false)}}
+ }catch(e:Exception){p.edit().putString("receiverStatus","Bağlantı hatası · "+(e.message?:"Sunucuya ulaşılamadı").take(120)).apply()}finally{polling.set(false)}}
  h.postDelayed(this,5000)
  }}
  private fun next(){if(stopped)return;if(current!=null||view!=null)return;val a=read("inbox");if(a.length()==0)return
- if(!Settings.canDrawOverlays(this))return
+ if(!Settings.canDrawOverlays(this)){p.edit().putString("receiverStatus","Mesaj bekliyor · Ekranda gösterme izni gerekli").apply();return}
  lifetime=DisplayLifetime();current=a.getJSONObject(0);cycle=RepeatCycle(p.getInt("repeat",3).coerceIn(1,10));generation++
- val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(35,25,35,25);background=android.graphics.drawable.GradientDrawable().apply{setColor(Color.rgb(21,45,34));cornerRadius=28f};isFocusableInTouchMode=true}
- box.addView(TextView(this).apply{text="SESLEN · SANA BİR MESAJ VAR";textSize=20f;setTextColor(Color.rgb(204,225,168))})
+ val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(35,25,35,25);background=android.graphics.drawable.GradientDrawable().apply{setColor(Color.rgb(21,37,58));cornerRadius=28f};isFocusableInTouchMode=true}
+ val header=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+ val logoSize=(52*resources.displayMetrics.density).toInt()
+ header.addView(ImageView(this).apply{setImageResource(R.drawable.seslen_logo);contentDescription="Seslen logosu"},LinearLayout.LayoutParams(logoSize,logoSize).apply{rightMargin=16})
+ header.addView(TextView(this).apply{text="SESLEN · SANA BİR MESAJ VAR";textSize=20f;setTextColor(Color.rgb(125,190,255))})
+ box.addView(header)
  val scroll=ScrollView(this);scroll.addView(TextView(this).apply{text=current!!.optString("text","Sesli mesaj");textSize=p.getInt("size",42).toFloat();setTextColor(Color.WHITE);setPadding(10,20,10,20)})
  box.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val ok=Button(this).apply{text="OK · Mesajı gördüm";setOnClickListener{finish("seen")}};box.addView(ok)
  box.setOnKeyListener{_,key,event->if((key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER)&&event.action==KeyEvent.ACTION_UP){finish("seen");true}else false}
  val full=p.getBoolean("full",false);val width=if(full)-1 else (resources.displayMetrics.widthPixels*0.85).toInt();val height=if(full)-1 else (resources.displayMetrics.heightPixels*0.80).toInt()
- try{wm.addView(box,WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=Gravity.CENTER});view=box;ok.requestFocus()}catch(e:Exception){current=null;return}
+ try{wm.addView(box,WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=Gravity.CENTER});view=box;ok.requestFocus()}catch(e:Exception){p.edit().putString("receiverStatus","Mesaj görüntülenemedi · Ekran iznini kontrol et").apply();current=null;return}
  val mid=current!!.getString("id");if(!mid.startsWith("test-"))io.execute{try{Api.call(p.getString("base","")!!,"/api/events",Vault(this).token(),JSONObject().put("id",mid).put("status","delivered"))}catch(e:Exception){}}
  val focusGeneration=generation
  focus=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).setOnAudioFocusChangeListener{change->if(change==AudioManager.AUDIOFOCUS_LOSS||change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)h.post{if(focusGeneration==generation)fail()}}.build()

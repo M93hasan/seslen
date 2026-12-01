@@ -164,6 +164,24 @@ final class SeslenStore: ObservableObject {
         }
     }
 
+    func removeTV(id: String) async {
+        guard let token, !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            struct Removal: Encodable { let device: String }
+            let _: AcknowledgeReply = try await api.post("/api/revoke", payload: Removal(device: id), token: token)
+            if selectedDeviceID == id { selectedDeviceID = "" }
+            if UserDefaults.standard.string(forKey: "seslen.lastUsedTV") == id {
+                UserDefaults.standard.removeObject(forKey: "seslen.lastUsedTV")
+            }
+            await reload()
+            notice = "Televizyon bağlantısı kaldırıldı."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func signOut() async {
         if let token {
             let _: AcknowledgeReply? = try? await api.post(

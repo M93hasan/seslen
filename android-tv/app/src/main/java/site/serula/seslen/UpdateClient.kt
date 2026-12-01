@@ -74,6 +74,23 @@ object UpdateClient {
         }
     }
 
+    /** Test releases are listed separately; never bypass Android signature verification. */
+    fun latestTestVersion(): String? {
+        val conn = connection("https://api.github.com/repos/M93hasan/seslen/releases?per_page=20")
+        try {
+            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            if (conn.responseCode != 200) throw IOException("Test sürümü listesine ulaşılamadı (HTTP ${conn.responseCode}).")
+            val raw = conn.inputStream.bufferedReader().use { it.readText() }
+            val releases = org.json.JSONArray(raw)
+            return (0 until releases.length()).map { releases.getJSONObject(it) }
+                .filter { !it.optBoolean("draft") && it.optString("tag_name").matches(Regex("v[0-9]+[.][0-9]+[.][0-9]+-test")) }
+                .firstOrNull { release ->
+                    val assets = release.optJSONArray("assets") ?: org.json.JSONArray()
+                    (0 until assets.length()).any { assets.getJSONObject(it).optString("name").endsWith("-TEST.apk") }
+                }?.optString("tag_name")?.removePrefix("v")
+        } finally { conn.disconnect() }
+    }
+
     /** Run this on a background thread, only after the user chooses to update. */
     fun downloadAndInstall(context: Context, release: UpdateRelease, progress: (String) -> Unit) {
         if (!UpdatePolicy.isEligible(release, installedVersion(context))) {
