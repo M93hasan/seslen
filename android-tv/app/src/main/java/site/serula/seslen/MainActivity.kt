@@ -100,6 +100,10 @@ class MainActivity:Activity() {
      if(isFinishing||isDestroyed)return@post
      availableUpdate=release
      updateAction.text=if(release!=null)"Yeni sürüm "+release.versionName+" · Güncelle" else "Güncellemeleri kontrol et"
+     if(manual&&release!=null){
+      checkingUpdate=false
+      confirmUpdate(release)
+     }
      if(manual&&release==null){
       val installed=packageManager.getPackageInfo(packageName,0).versionName.orEmpty()
       if(test!=null&&test!=installed){AlertDialog.Builder(this).setTitle("Test sürümü: "+test).setMessage("Yüklü sürüm: "+installed+"\nTest APK’sını GitHub’dan indirebilirsin. İmza farklıysa Android üzerine kuruluma izin vermez.").setNegativeButton("Kapat",null).setPositiveButton("Sürümleri aç"){_,_->try{startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/M93hasan/seslen/releases")))}catch(e:Exception){status.text="GitHub: M93hasan/seslen/releases"}}.show()}
@@ -132,7 +136,7 @@ class MainActivity:Activity() {
    .setTitle("Seslen "+release.versionName+" güncellensin mi?")
    .setMessage("APK Seslen'in güvenli adresinden indirilecek. Uygulama imzası ve dosya bütünlüğü kontrol edilecek. Android ek bir kurulum onayı isteyebilir.")
    .setNegativeButton("Daha sonra",null)
-   .setPositiveButton("Güncelle"){_,_->
+   .setPositiveButton("İndir ve yükle"){_,_->
     installingUpdate=true
     updateAction.isEnabled=false
     Thread{
@@ -173,4 +177,4 @@ class MainActivity:Activity() {
  override fun onPause(){h.removeCallbacks(receiverStatus);super.onPause()}
  override fun onDestroy(){generation.incrementAndGet();h.removeCallbacksAndMessages(null);super.onDestroy()}
 }
-class BootReceiver:BroadcastReceiver(){override fun onReceive(c:Context,i:Intent){if(i.action==Intent.ACTION_BOOT_COMPLETED&&c.getSharedPreferences("seslen",0).getBoolean("enabled",false))try{c.startForegroundService(Intent(c,MessageService::class.java))}catch(e:Exception){/* Android may require manual start. */}}}
+class BootReceiver:BroadcastReceiver(){override fun onReceive(c:Context,i:Intent){if((i.action==Intent.ACTION_BOOT_COMPLETED||i.action==Intent.ACTION_MY_PACKAGE_REPLACED)&&c.getSharedPreferences("seslen",0).getBoolean("enabled",false))try{c.startForegroundService(Intent(c,MessageService::class.java))}catch(e:Exception){/* Android may require manual start. */}}}
