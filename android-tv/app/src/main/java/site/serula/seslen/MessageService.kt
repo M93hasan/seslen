@@ -27,6 +27,25 @@ class MessageService:Service(),TextToSpeech.OnInitListener {
  private val polling=java.util.concurrent.atomic.AtomicBoolean(false)
  private var generation=0
  private var stopped=false
+ private val power by lazy{getSystemService(PowerManager::class.java)}
+ private var lastWakeAttempt=-60000L
+ @Suppress("DEPRECATION")
+ private fun tryWake(){
+  val now=SystemClock.elapsedRealtime()
+  if(now-lastWakeAttempt<30000L)return
+  lastWakeAttempt=now
+  try{
+   val lock=power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,"Seslen:IncomingMessage")
+   lock.setReferenceCounted(false)
+   lock.acquire(10000L)
+  }catch(e:Exception){p.edit().putString("receiverStatus","Ekran uyandırılamadı · Mesaj bekliyor").apply()}
+ }
+ private fun screenReady():Boolean{
+  if(power.isInteractive)return true
+  if(p.getBoolean("wakeOnMessage",true))tryWake()
+  p.edit().putString("receiverStatus","Ekran uyuyor · Mesaj bekliyor").apply()
+  return false
+ }
  private var focus:AudioFocusRequest?=null
  private val audio by lazy{getSystemService(AudioManager::class.java)}
  private val wm by lazy{getSystemService(WindowManager::class.java)}
@@ -69,6 +88,7 @@ class MessageService:Service(),TextToSpeech.OnInitListener {
  }}
  private fun next(){if(stopped)return;if(current!=null||view!=null)return;val a=read("inbox");if(a.length()==0)return
  if(!Settings.canDrawOverlays(this)){p.edit().putString("receiverStatus","Mesaj bekliyor · Ekranda gösterme izni gerekli").apply();return}
+ if(!screenReady())return
  lifetime=DisplayLifetime();current=a.getJSONObject(0);cycle=RepeatCycle(p.getInt("repeat",3).coerceIn(1,10));generation++
  val density=resources.displayMetrics.density
  fun dp(n:Int)=(n*density).toInt()
@@ -98,7 +118,7 @@ class MessageService:Service(),TextToSpeech.OnInitListener {
  box.addView(progress,LinearLayout.LayoutParams(-1,dp(4)).apply{topMargin=dp(8)})
  box.setOnKeyListener{_,key,event->if((key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER)&&event.action==KeyEvent.ACTION_UP){finish("seen");true}else false}
  val full=p.getBoolean("full",false);val width=if(full)-1 else (resources.displayMetrics.widthPixels*0.85).toInt();val height=if(full)-1 else (resources.displayMetrics.heightPixels*0.80).toInt()
- try{wm.addView(box,WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_DIM_BEHIND,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=Gravity.CENTER;dimAmount=.45f});view=box;ok.requestFocus();box.alpha=0f;box.scaleX=.98f;box.scaleY=.98f;box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start()}catch(e:Exception){p.edit().putString("receiverStatus","Mesaj görüntülenemedi · Ekran iznini kontrol et").apply();current=null;return}
+ try{wm.addView(box,WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_DIM_BEHIND or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,android.graphics.PixelFormat.TRANSLUCENT).apply{gravity=Gravity.CENTER;dimAmount=.45f});view=box;ok.requestFocus();box.alpha=0f;box.scaleX=.98f;box.scaleY=.98f;box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start()}catch(e:Exception){p.edit().putString("receiverStatus","Mesaj görüntülenemedi · Ekran iznini kontrol et").apply();current=null;return}
  val progressGeneration=generation
  val started=SystemClock.elapsedRealtime()
  val duration=p.getInt("duration",60).coerceAtLeast(1)*1000L

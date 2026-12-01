@@ -64,6 +64,7 @@ class MainActivity:Activity() {
   status=text("Bağlantıya hazır",16f,accent);content.addView(status)
   pairButton=button("Google hesabıyla bağlan") {beginPairing()}
   button("Mesaj alıcısını aç") {startReceiver()}
+  content.addView(Switch(this).apply{text="Mesaj gelince TV ekranını uyandır";setTextColor(ink);isChecked=prefs.getBoolean("wakeOnMessage",true);setOnCheckedChangeListener{_,v->prefs.edit().putBoolean("wakeOnMessage",v).apply()}})
   button("Ekranda gösterme iznini aç") {startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))}
   button("Görüntü ve Türkçe ses testi") {if(Settings.canDrawOverlays(this))startForegroundService(Intent(this,MessageService::class.java).putExtra("test",true))else status.text="Önce ekranda gösterme iznini aç."}
   updateAction=button("Güncellemeleri kontrol et") {
