@@ -109,7 +109,7 @@ class MessageService:Service(),TextToSpeech.OnInitListener {
  val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER;setPadding(dp(6),dp(14),dp(6),dp(14))}
  if(voice)content.addView(TextView(this).apply{text="▂ ▅ ▇ ▃ ▆ ▂";textSize=27f;gravity=Gravity.CENTER;setTextColor(Color.rgb(125,190,255))})
  content.addView(TextView(this).apply{text=current!!.optString("text").ifBlank{if(voice)"Sesli mesaj gönderildi" else "Yeni mesaj"};textSize=p.getInt("size",42).coerceIn(24,80).toFloat();setTextColor(primary);gravity=Gravity.CENTER;setLineSpacing(dp(5).toFloat(),1.05f);setTypeface(null,android.graphics.Typeface.NORMAL)})
- scroll.addView(content,ScrollView.LayoutParams(-1,-2))
+ scroll.addView(content,FrameLayout.LayoutParams(-1,-2))
  box.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  box.addView(View(this).apply{setBackgroundColor(Color.rgb(49,68,94))},LinearLayout.LayoutParams(-1,dp(1)))
  val ok=Button(this).apply{text="OK  ·  Görüldü olarak işaretle";isAllCaps=false;textSize=17f;setTextColor(Color.WHITE);minHeight=dp(48);backgroundTintList=android.content.res.ColorStateList.valueOf(Color.rgb(52,123,205));setOnClickListener{finish("seen")}}
