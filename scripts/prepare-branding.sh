@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-command -v rsvg-convert >/dev/null || { echo "Install librsvg (rsvg-convert) first" >&2; exit 1; }
-case "${1:-}" in
- android)
-   dir=android-tv/app/src/main/res/drawable-nodpi
-   mkdir -p "$dir"
-   rsvg-convert -w 512 -h 512 branding/seslen-icon.svg -o "$dir/seslen_logo.png"
-   rsvg-convert -w 320 -h 180 branding/seslen-tv-banner.svg -o "$dir/seslen_tv_banner.png"
-   ;;
- ios)
-   dir=ios/Seslen/Resources
-   icons=ios/Seslen/Assets.xcassets/AppIcon.appiconset
-   mkdir -p "$dir" "$icons"
-   rsvg-convert -w 512 -h 512 branding/seslen-icon.svg -o "$dir/SeslenLogo.png"
-   rsvg-convert -w 1024 -h 1024 branding/seslen-ios-icon.svg -o "$icons/AppIcon.png"
-   ;;
- *) echo "Usage: $0 android|ios" >&2; exit 2 ;;
-esac
+python3 - "$@" <<'PY'
+from PIL import Image
+import sys
+from pathlib import Path
+src=Image.open('branding/seslen-logo.webp').convert('RGBA')
+def save(path,img):
+    p=Path(path); p.parent.mkdir(parents=True,exist_ok=True); img.save(p)
+def square(n,opaque=False):
+    im=src.resize((n,n),Image.Resampling.LANCZOS)
+    if opaque:
+        bg=Image.new('RGB',(n,n),'#347DDC'); bg.paste(im,mask=im.getchannel('A')); return bg
+    return im
+if sys.argv[1]=='android':
+    save('android-tv/app/src/main/res/drawable-nodpi/seslen_logo.png',square(512))
+    banner=Image.new('RGB',(320,180),'#101B2D')
+    logo=square(164); banner.paste(logo,(78,8),logo)
+    save('android-tv/app/src/main/res/drawable-nodpi/seslen_tv_banner.png',banner)
+elif sys.argv[1]=='ios':
+    save('ios/Seslen/Resources/SeslenLogo.png',square(512))
+    save('ios/Seslen/Assets.xcassets/AppIcon.appiconset/AppIcon.png',square(1024,True))
+elif sys.argv[1]=='web':
+    save('iphone/apple-touch-icon.png',square(180,True))
+else: raise SystemExit('Use android, ios or web')
+PY

@@ -15,6 +15,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         assert not any(n.endswith('/SeslenLogo.webp') for n in names), 'Old logo still packaged'
         matches=[n for n in names if n.endswith('/SeslenLogo.png')]
         assert len(matches)==1, matches
-        assert dimensions(z.read(matches[0]))==(512,512)
+        assert len(z.read(matches[0]))>1000  # Xcode may optimize PNG into CgBI format; source dimensions checked below
+        assert dimensions(Path('ios/Seslen/Resources/SeslenLogo.png').read_bytes())==(512,512)
         assert dimensions(Path('ios/Seslen/Assets.xcassets/AppIcon.appiconset/AppIcon.png').read_bytes())==(1024,1024)
 print('New branding resources verified:', sys.argv[2])

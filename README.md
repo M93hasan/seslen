@@ -1,3 +1,9 @@
+# SESLEN 0.4.4 TEST
+
+![Seslen](branding/seslen-logo.webp)
+
+Son gönderilen SESLEN yazılı kare logo, web, TV ve iOS için ortak kaynaktır. [Yayınlar](https://github.com/M93hasan/seslen/releases). Canlı web dağıtımı ayrıca doğrulanmalıdır.
+
 # SESLEN 0.4.3 TEST
 
 Kullanıcının gönderdiği mavi TV ve ses dalgası logosu; Android TV simgesi, yatay afiş ve iPhone uygulama simgesi aynı tasarımdan üretilir. APK/IPA paketleri başarılı CI sonrasında [0.4.3 yayın sayfasında](https://github.com/M93hasan/seslen/releases/tag/v0.4.3-test) bulunacaktır. Canlı sunucuya dağıtım yapılmaz; kalıcı APK imzası ve otomatik güncelleme kanalı henüz etkin değildir.

@@ -22,8 +22,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Render new user-approved branding
         run: |
-          sudo apt-get update
-          sudo apt-get install -y librsvg2-bin fonts-dejavu-core
+          python3 -m venv .branding-venv
+          source .branding-venv/bin/activate
+          pip install Pillow
           bash scripts/prepare-branding.sh android
       - run: chmod +x gradlew && ./gradlew assembleDebug testDebugUnitTest lintDebug
         working-directory: android-tv
@@ -31,7 +32,7 @@ jobs:
         run: python3 scripts/verify-branding.py android-tv/app/build/outputs/apk/debug/app-debug.apk android
       - uses: actions/upload-artifact@v4
         with:
-          name: seslen-0.4.3-test-apk
+          name: seslen-0.4.4-test-apk
           path: android-tv/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         if: always()

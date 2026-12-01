@@ -26,8 +26,8 @@ targets:
       path: Seslen/Info.plist
       properties:
         CFBundleDisplayName: Seslen
-        CFBundleShortVersionString: "0.4.3"
-        CFBundleVersion: "4"
+        CFBundleShortVersionString: "0.4.4"
+        CFBundleVersion: "5"
         CFBundleURLTypes:
           - CFBundleURLSchemes: ["seslen"]
         NSMicrophoneUsageDescription: "Sevdiklerine kendi sesinle mesaj göndermek için mikrofon izni gerekir."
